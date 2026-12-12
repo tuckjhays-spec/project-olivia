@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Olivia AI</title>
+<style>
+:root {
+  --bg: #07111f;
+  --panel: #0e1e32;
+  --blue: #35baff;
+  --text: #eaf6ff;
+  --muted: #8ca9c2;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh;
+  background: radial-gradient(ellipse at top, #123557, var(--bg) 65%);
+  color: var(--text); font-family: Arial, sans-serif;
+}
+header {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:20px 5%; border-bottom:1px solid #244764;
+}
+.logo { color:var(--blue); font-size:25px; font-weight:bold; letter-spacing:5px; }
+.status { color:#65e6b0; font-size:13px; }
+main { max-width:1100px; margin:auto; padding:35px 20px; }
+.dashboard { display:grid; grid-template-columns:1fr 1.5fr; gap:22px; }
+.panel {
+  background:rgba(14,30,50,.88); border:1px solid #244764;
+  border-radius:18px; padding:24px; box-shadow:0 0 30px #071a2c;
+}
+.orb-area { text-align:center; padding:35px 10px; }
+.orb {
+  width:155px; height:155px; margin:15px auto 25px;
+  border-radius:50%; border:2px solid #42c4ff;
+  background:radial-gradient(circle,#3abaff 0%,#155b91 35%,#091a30 72%);
+  box-shadow:0 0 25px #168bca,0 0 70px #0876bb66;
+  display:grid; place-items:center; font-size:44px;
+  animation:pulse 3s infinite ease-in-out;
+}
+@keyframes pulse { 50% { box-shadow:0 0 45px #168bca,0 0 90px #0876bb88; } }
+h1 { letter-spacing:3px; font-size:30px; margin:8px; }
+.subtitle { color:var(--muted); }
+.info { display:flex; justify-content:space-between; padding:13px 0; border-bottom:1px solid #24415b; color:var(--muted); }
+.info strong { color:var(--text); }
+.chat-panel { display:flex; flex-direction:column; min-height:480px; }
+#messages { flex:1; overflow-y:auto; max-height:390px; padding-right:5px; }
+.message { padding:12px 15px; border-radius:12px; margin:12px 0; line-height:1.5; white-space:pre-wrap; }
+.olivia { background:#142e49; border-left:3px solid var(--blue); }
+.user { background:#164b70; margin-left:35px; }
+.chat-input { display:flex; gap:8px; margin-top:15px; }
+input { min-width:0; flex:1; background:#081727; border:1px solid #31516d; border-radius:10px; padding:14px; color:white; outline:none; }
+button { cursor:pointer; border:1px solid #319bd1; color:white; background:#10517c; border-radius:10px; padding:12px 16px; }
+button:hover { background:#1875a9; }
+.mic { border-radius:50%; width:48px; font-size:18px; }
+.section-title { color:var(--blue); letter-spacing:2px; font-size:13px; margin-bottom:18px; }
+.settings { margin-top:22px; }
+select { background:#081727; color:white; border:1px solid #31516d; padding:10px; border-radius:8px; }
+footer { text-align:center; padding:30px; color:#66849e; font-size:12px; }
+@media(max-width:700px) { .dashboard { grid-template-columns:1fr; } main { padding:20px 12px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">OLIVIA</div>
+  <div class="status">● SYSTEM ONLINE</div>
+</header>
+<main>
+  <div class="dashboard">
+    <section class="panel">
+      <div class="section-title">PERSONAL AI ASSISTANT</div>
+      <div class="orb-area">
+        <div class="orb">✧</div>
+        <h1>OLIVIA</h1>
+        <div class="subtitle">Your personal intelligent assistant.</div>
+      </div>
+      <div class="info"><span>System</span><strong>Online</strong></div>
+      <div class="info"><span>AI connection</span><strong id="aiStatus">Demo mode</strong></div>
+      <div class="info"><span>Local time</span><strong id="clock">--:--:--</strong></div>
+      <div class="info"><span>Voice</span><strong id="voiceStatus">Ready</strong></div>
+      <div class="settings">
+        <div class="section-title">VOICE SETTINGS</div>
+        <label for="voiceSelect">Choose a voice</label><br><br>
+        <select id="voiceSelect" style="width:100%"><option>Loading voices...</option></select>
+        <br><br>
+        <button id="voiceToggle" onclick="toggleVoice()">Voice: ON</button>
+      </div>
+    </section>
+    <section class="panel chat-panel">
+      <div class="section-title">COMMUNICATION INTERFACE</div>
+      <div id="messages" aria-live="polite">
+        <div class="message olivia"><strong>OLIVIA</strong><br>Hello! I'm Olivia, your personal AI assistant. It's nice to meet you. How can I help?</div>
+      </div>
+      <div class="chat-input">
+        <input id="userInput" placeholder="Ask Olivia anything..." autocomplete="off">
+        <button onclick="sendMessage()">Send</button>
+        <button class="mic" onclick="startListening()" title="Speak to Olivia">🎙</button>
+      </div>
+      <p class="subtitle" style="font-size:12px">Press Enter to send or use the microphone to speak.</p>
+    </section>
+  </div>
+</main>
+<footer>OLIVIA AI • VERSION 1.0 • PERSONAL ASSISTANT</footer>
+<script>
+let voiceEnabled = true;
+let voices = [];
+
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  voices = speechSynthesis.getVoices();
+  const select = document.getElementById('voiceSelect');
+  select.innerHTML = '';
+  const englishVoices = voices.filter(v => v.lang.startsWith('en'));
+  (englishVoices.length ? englishVoices : voices).forEach((voice, index) => {
+    const option = document.createElement('option');
+    option.value = voices.indexOf(voice);
+    option.textContent = voice.name + ' (' + voice.lang + ')';
+    select.appendChild(option);
+  });
+  const female = englishVoices.findIndex(v => /female|samantha|victoria|ava|jenny|aria/i.test(v.name));
+  if (female >= 0) select.value = voices.indexOf(englishVoices[female]);
+}
+if ('speechSynthesis' in window) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function speak(text) {
+  if (!voiceEnabled || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  const selected = document.getElementById('voiceSelect').value;
+  if (selected !== '' && voices[selected]) utterance.voice = voices[selected];
+  utterance.rate = 1;
+  utterance.pitch = 1.08;
+  utterance.onstart = () => document.getElementById('voiceStatus').textContent = 'Speaking';
+  utterance.onend = () => document.getElementById('voiceStatus').textContent = 'Ready';
+  speechSynthesis.speak(utterance);
+}
+
+function toggleVoice() {
+  voiceEnabled = !voiceEnabled;
+  document.getElementById('voiceToggle').textContent = 'Voice: ' + (voiceEnabled ? 'ON' : 'OFF');
+  if (!voiceEnabled && 'speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+function addMessage(text, sender) {
+  const message = document.createElement('div');
+  message.className = 'message ' + sender;
+  const label = document.createElement('strong');
+  label.textContent = sender === 'user' ? 'YOU' : 'OLIVIA';
+  const content = document.createElement('div');
+  content.textContent = text;
+  message.append(label, document.createElement('br'), content);
+  const area = document.getElementById('messages');
+  area.appendChild(message);
+  area.scrollTop = area.scrollHeight;
+}
+
+function getReply(text) {
+  const q = text.toLowerCase().trim();
+  if (/^(hi|hello|hey)\b/.test(q)) return 'Hello! It's great to hear from you. What can I help you with?';
+  if (q.includes('your name')) return 'My name is Olivia. I am your personal AI assistant.';
+  if (q.includes('time')) return 'The current time is ' + new Date().toLocaleTimeString() + '.';
+  if (q.includes('date')) return 'Today is ' + new Date().toLocaleDateString() + '.';
+  if (q.includes('who are you')) return 'I am Olivia: friendly, intelligent, and always ready to help.';
+  if (q.includes('help')) return 'I can respond to a few basic commands right now. Soon, we will connect my AI brain so I can answer questions, research, help with homework, and much more.';
+  if (q.includes('thank')) return 'You're very welcome. Always happy to help.';
+  return 'That's an interesting question! My full AI brain has not been connected yet. For now, I can respond to basic commands. Connecting my AI model is our next major upgrade.';
+}
+
+function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addMessage(text, 'user');
+  input.value = '';
+  const reply = getReply(text);
+  addMessage(reply, 'olivia');
+  speak(reply);
+}
+
+document.getElementById('userInput').addEventListener('keydown', event => {
+  if (event.key === 'Enter') sendMessage();
+});
+
+function startListening() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    addMessage('Speech recognition is not supported in this browser. Please try Chrome.', 'olivia');
+    return;
+  }
+  const recognition = new Recognition();
+  recognition.lang = 'en-CA';
+  recognition.interimResults = false;
+  document.getElementById('voiceStatus').textContent = 'Listening';
+  recognition.onresult = event => {
+    document.getElementById('userInput').value = event.results[0][0].transcript;
+    sendMessage();
+  };
+  recognition.onerror = () => {
+    document.getElementById('voiceStatus').textContent = 'Voice error';
+  };
+  recognition.onend = () => {
+    if (document.getElementById('voiceStatus').textContent === 'Listening') {
+      document.getElementById('voiceStatus').textContent = 'Ready';
+    }
+  };
+  recognition.start();
+}
+</script>
+</body>
+</html>
